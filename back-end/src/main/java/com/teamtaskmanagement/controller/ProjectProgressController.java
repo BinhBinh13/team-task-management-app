@@ -16,7 +16,7 @@ public class ProjectProgressController {
     }
 
     @GetMapping("/{projectId}/progress-summary")
-    @PreAuthorize("hasAnyRole('Admin', 'Manager')")
+    @PreAuthorize("hasRole('Manager')")
     public ApiResponse<ProjectProgressResponse> progress(@PathVariable Integer projectId) {
         return ApiResponse.ok("Success", projectProgressService.getProgressSummary(projectId));
     }

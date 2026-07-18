@@ -24,11 +24,9 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        Role admin = role("Admin");
         Role manager = role("Manager");
         Role member = role("TeamMember");
 
-        user("admin@gmail.com", "Admin User", admin);
         user("manager@gmail.com", "Manager User", manager);
         user("member@gmail.com", "Team Member", member);
     }

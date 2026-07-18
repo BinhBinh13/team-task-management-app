@@ -29,14 +29,13 @@ public class ProjectAuthorizationServiceImpl implements ProjectAuthorizationServ
     }
 
     public void checkCanViewProject(Integer projectId, Integer userId) {
-        String role = currentUserService.getCurrentUserRole();
-        if ("Admin".equals(role) || isProjectOwner(projectId, userId) || isProjectMember(projectId, userId)) return;
+        if (isProjectOwner(projectId, userId) || isProjectMember(projectId, userId)) return;
         throw new ForbiddenException("You do not have permission to view this project");
     }
 
     public void checkCanManageProject(Integer projectId, Integer userId) {
         String role = currentUserService.getCurrentUserRole();
-        if ("Admin".equals(role) || ("Manager".equals(role) && isProjectOwner(projectId, userId))) return;
+        if ("Manager".equals(role) && isProjectOwner(projectId, userId)) return;
         throw new ForbiddenException("You do not have permission to manage this project");
     }
 }

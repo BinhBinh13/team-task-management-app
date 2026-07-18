@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../controllers/auth_controller.dart';
 import 'activity_log_screen.dart';
+import 'member_home_screen.dart'; // Đã thêm import màn hình Member mới
 import 'project_progress_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  // Bạn có thể đổi mặc định thành 'member@gmail.com' và mật khẩu '123456' để tiện kiểm thử nhanh
   final _emailController = TextEditingController(text: 'manager@gmail.com');
   final _passwordController = TextEditingController(text: '123456');
   bool _obscure = true;
@@ -64,16 +66,33 @@ class _LoginScreenState extends State<LoginScreen> {
                   FilledButton(
                     onPressed: auth.loading ? null : () async {
                       if (!_formKey.currentState!.validate()) return;
+                      
                       final ok = await auth.login(_emailController.text, _passwordController.text);
                       if (!mounted || !ok) return;
-                      final role = context.read<AuthController>().currentUser?.role;
-                      Navigator.of(context).pushReplacement(MaterialPageRoute(
-                        builder: (_) => role == 'Manager'
-                            ? const ProjectProgressScreen(projectId: 1)
-                            : const ActivityLogScreen(projectId: 1),
-                      ));
+                      
+                      // Lấy thông tin user hiện tại sau khi đăng nhập thành công
+                      final user = context.read<AuthController>().currentUser;
+                      final role = user?.role;
+                      final email = user?.email;
+
+                      // Thực hiện rẽ nhánh điều hướng dựa trên Quyền và Email
+                      if (mounted) {
+                        Navigator.of(context).pushReplacement(MaterialPageRoute(
+                          builder: (_) {
+                            if (role == 'Manager') {
+                              return const ProjectProgressScreen(projectId: 1);
+                            } else if (role == 'Member' || email == 'member@gmail.com') {
+                              return const MemberHomeScreen(); // Điều hướng đến trang Member của bạn
+                            } else {
+                              return const ActivityLogScreen(projectId: 1);
+                            }
+                          },
+                        ));
+                      }
                     },
-                    child: auth.loading ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Login'),
+                    child: auth.loading 
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) 
+                        : const Text('Login'),
                   ),
                 ],
               ),

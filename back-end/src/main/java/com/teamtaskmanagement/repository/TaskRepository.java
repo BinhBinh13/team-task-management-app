@@ -9,7 +9,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-public interface TaskRepository extends JpaRepository<Task, Integer> {
+public interface TaskRepository extends JpaRepository<Task, Integer> { // ID là Integer
+    
+    // 🚀 THÊM DÒNG NÀY: Tìm danh sách Task theo Email của người được giao (assignee) và Trạng thái
+    List<Task> findByAssigneeEmailAndStatus(String email, String status);
+
     @EntityGraph(attributePaths = {"project", "project.owner", "assignee", "supervisor"})
     Optional<Task> findWithProjectByTaskId(Integer taskId);
 

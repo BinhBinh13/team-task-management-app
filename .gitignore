@@ -1,6 +1,7 @@
 # Java / Maven
 back-end/target/
 *.log
+back-end/src/main/resources/application.properties
 
 # Flutter / Dart
 font-end/.dart_tool/

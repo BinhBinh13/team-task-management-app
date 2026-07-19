@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../controllers/auth_controller.dart';
+import '../controllers/task_controller.dart';
 
 class MemberHomeScreen extends StatefulWidget {
   const MemberHomeScreen({Key? key}) : super(key: key);
@@ -10,28 +11,28 @@ class MemberHomeScreen extends StatefulWidget {
 }
 
 class _MemberHomeScreenState extends State<MemberHomeScreen> {
-  // 1. Danh sách Yêu cầu công việc mới từ Admin (Dùng cho tính năng Chuông thông báo)
-  List<Map<String, dynamic>> taskRequests = [
-    {'id': '1', 'title': 'Thiết kế cơ sở dữ liệu Task', 'desc': 'Tối ưu hóa các bảng SQL Server.'},
-  ];
-
-  // 2. Danh sách Công việc đã chấp nhận làm (Active Tasks)
-  List<Map<String, dynamic>> activeTasks = [
-    {
-      'id': '101',
-      'title': 'Xây dựng API Đăng Nhập',
-      'desc': 'Viết Spring Security và xử lý CORS.',
-      'startTime': 'Chưa bắt đầu',
-      'endTime': 'Chưa kết thúc',
-      'members': ['Admin', 'member@gmail.com', 'Dev_Linh'],
-      'comments': ['Đã sửa xong cấu hình CORS trên Backend']
-    }
-  ];
+  @override
+  void initState() {
+    super.initState();
+    // Tự động gọi Database lấy thông tin Task khi vừa mở màn hình lên
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final currentUser = context.read<AuthController>().currentUser;
+      if (currentUser != null && currentUser.email != null) {
+        context.read<TaskController>().fetchTasksForMember(currentUser.email!);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final authController = context.watch<AuthController>();
+    final taskController = context.watch<TaskController>();
+    
+    final currentUserEmail = authController.currentUser?.email ?? '';
+    final activeTasks = taskController.activeTasks;
+    final taskRequests = taskController.taskRequests;
+
     return Scaffold(
-      // THANH LAYOUT CHÍNH HIỂN THỊ "Member page"
       appBar: AppBar(
         title: const Text(
           'Member page',
@@ -40,13 +41,13 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
         backgroundColor: Colors.blueAccent,
         elevation: 2,
         actions: [
-          // TÍNH NĂNG RESPONSE TO TASK REQUEST (ICON HÌNH CHUÔNG)
+          // NÚT CHUÔNG THÔNG BÁO NHẬN REQUEST TỪ ADMIN
           Stack(
             alignment: Alignment.center,
             children: [
               IconButton(
                 icon: const Icon(Icons.notifications, color: Colors.white, size: 28),
-                onPressed: () => _showNotificationBellDialog(context),
+                onPressed: () => _showNotificationBellDialog(context, taskRequests, currentUserEmail),
               ),
               if (taskRequests.isNotEmpty)
                 Positioned(
@@ -68,24 +69,28 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
           const SizedBox(width: 12),
         ],
       ),
-      body: activeTasks.isEmpty
-          ? const Center(child: Text('Bạn chưa có công việc nào được chấp nhận.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: activeTasks.length,
-              itemBuilder: (context, index) {
-                final task = activeTasks[index];
-                return _buildTaskCard(task, index);
-              },
-            ),
+      body: taskController.loading
+          ? const Center(child: CircularProgressIndicator())
+          : taskController.errorMessage != null
+              ? Center(child: Text(taskController.errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 16)))
+              : activeTasks.isEmpty
+                  ? const Center(child: Text('Bạn chưa có công việc nào được nghiệm thu từ Database.'))
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: activeTasks.length,
+                      itemBuilder: (context, index) {
+                        final task = activeTasks[index];
+                        return _buildTaskCard(task, currentUserEmail);
+                      },
+                    ),
     );
   }
 
-  // ==================== DIALOG HÌNH CHUÔNG THÔNG BÁO ====================
-  void _showNotificationBellDialog(BuildContext context) {
+  // ==================== DIALOG XỬ LÝ CHẤP NHẬN / TỪ CHỐI TASK ====================
+  void _showNotificationBellDialog(BuildContext context, List<dynamic> requests, String email) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Row(
           children: const [
             Icon(Icons.assignment_turned_in, color: Colors.blueAccent),
@@ -93,58 +98,42 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
             Text('Yêu cầu Task mới'),
           ],
         ),
-        content: taskRequests.isEmpty
-            ? const Text('Không có thông báo hoặc yêu cầu task mới nào.')
+        content: requests.isEmpty
+            ? const Text('Không có thông báo hoặc yêu cầu task mới nào từ Admin.')
             : SizedBox(
                 width: double.maxFinite,
                 child: ListView.builder(
                   shrinkWrap: true,
-                  itemCount: taskRequests.length,
+                  itemCount: requests.length,
                   itemBuilder: (context, index) {
-                    final req = taskRequests[index];
+                    final req = requests[index];
                     return Card(
                       color: Colors.grey[100],
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       child: ListTile(
-                        title: Text(req['title'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text(req['desc']),
+                        title: Text(req['title'] ?? req['taskName'] ?? 'Không tên', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(req['desc'] ?? req['description'] ?? ''),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Nút Chấp nhận
                             IconButton(
                               icon: const Icon(Icons.check_circle, color: Colors.green, size: 28),
-                              onPressed: () {
-                                setState(() {
-                                  // Chuyển Task Request sang danh sách Đang làm
-                                  activeTasks.add({
-                                    'id': req['id'],
-                                    'title': req['title'],
-                                    'desc': req['desc'],
-                                    'startTime': 'Chưa bắt đầu',
-                                    'endTime': 'Chưa kết thúc',
-                                    'members': ['Admin', 'member@gmail.com'],
-                                    'comments': []
-                                  });
-                                  taskRequests.removeAt(index);
-                                });
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Đã chấp nhận thực hiện task!')),
-                                );
+                              onPressed: () async {
+                                final success = await context.read<TaskController>().acceptTaskRequest(req['id'], email);
+                                Navigator.pop(dialogContext);
+                                if (success && mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã chấp nhận task thành công!')));
+                                }
                               },
                             ),
-                            // Nút Từ chối
                             IconButton(
                               icon: const Icon(Icons.cancel, color: Colors.red, size: 28),
-                              onPressed: () {
-                                setState(() {
-                                  taskRequests.removeAt(index);
-                                });
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Đã từ chối thực hiện task.')),
-                                );
+                              onPressed: () async {
+                                final success = await context.read<TaskController>().declineTaskRequest(req['id'], email);
+                                Navigator.pop(dialogContext);
+                                if (success && mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã từ chối công việc.')));
+                                }
                               },
                             ),
                           ],
@@ -158,9 +147,10 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
     );
   }
 
-  // ==================== CẤU TRÚC CARD HIỂN THỊ MỖI TASK ====================
-  Widget _buildTaskCard(Map<String, dynamic> task, int index) {
+  // ==================== CARD TỪNG CÔNG VIỆC CHÍNH CỦA MEMBER ====================
+  Widget _buildTaskCard(Map<String, dynamic> task, String email) {
     TextEditingController commentController = TextEditingController();
+    final comments = task['comments'] as List<dynamic>? ?? [];
 
     return Card(
       elevation: 3,
@@ -171,12 +161,12 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(task['title'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            Text(task['title'] ?? task['taskName'] ?? 'Nhiệm vụ', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text(task['desc'], style: TextStyle(color: Colors.grey[600])),
+            Text(task['desc'] ?? task['description'] ?? '', style: TextStyle(color: Colors.grey[600])),
             const Divider(height: 24),
 
-            // TÍNH NĂNG: HIỂN THỊ TASK DETAIL VÀ NGƯỜI THAM GIA
+            // NÚT ĐỂ HIỂN THỊ TASK DETAIL VÀ THÀNH VIÊN THAM GIA
             ElevatedButton.icon(
               icon: const Icon(Icons.group, size: 20),
               label: const Text('Chi tiết task & Thành viên tham gia'),
@@ -185,7 +175,7 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // TÍNH NĂNG: UPDATE TIME (START - END TASK)
+            // CẬP NHẬT THỜI GIAN THỰC HIỆN TASK (START - END TASK)
             const Text('Thời gian thực hiện:', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Row(
@@ -193,13 +183,11 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.play_circle_fill, color: Colors.green),
-                    label: Text('Start: ${task['startTime']}'),
+                    label: Text('Start: ${task['startTime'] ?? 'Chưa chọn'}'),
                     onPressed: () async {
                       TimeOfDay? time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
                       if (time != null) {
-                        setState(() {
-                          activeTasks[index]['startTime'] = time.format(context);
-                        });
+                        context.read<TaskController>().updateTaskTime(task['id'], startTime: time.format(context));
                       }
                     },
                   ),
@@ -208,13 +196,11 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.stop_circle, color: Colors.red),
-                    label: Text('End: ${task['endTime']}'),
+                    label: Text('End: ${task['endTime'] ?? 'Chưa chọn'}'),
                     onPressed: () async {
                       TimeOfDay? time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
                       if (time != null) {
-                        setState(() {
-                          activeTasks[index]['endTime'] = time.format(context);
-                        });
+                        context.read<TaskController>().updateTaskTime(task['id'], endTime: time.format(context));
                       }
                     },
                   ),
@@ -223,13 +209,14 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // TÍNH NĂNG: COMMENT TASK
-            const Text('Bình luận & Báo cáo:', style: TextStyle(fontWeight: FontWeight.bold)),
+            // PHẦN BÌNH LUẬN (COMMENT)
+            const Text('Bình luận & Tiến độ:', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            ...List.generate(task['comments'].length, (cIndex) => Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text('• ${task['comments'][cIndex]}', style: const TextStyle(fontStyle: FontStyle.italic)),
-            )),
+            if (comments.isNotEmpty)
+              ...comments.map((comment) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $comment', style: const TextStyle(fontStyle: FontStyle.italic)),
+                  )).toList(),
             const SizedBox(height: 6),
             TextField(
               controller: commentController,
@@ -239,12 +226,10 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.send, color: Colors.blueAccent),
-                  onPressed: () {
+                  onPressed: () async {
                     if (commentController.text.isNotEmpty) {
-                      setState(() {
-                        activeTasks[index]['comments'].add(commentController.text);
-                      });
-                      commentController.clear();
+                      final ok = await context.read<TaskController>().addComment(task['id'], commentController.text);
+                      if (ok) commentController.clear();
                     }
                   },
                 ),
@@ -256,8 +241,10 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
     );
   }
 
-  // ==================== BOTTOM SHEET XEM THÀNH VIÊN VÀ CHI TIẾT ====================
+  // ==================== BOTTOM SHEET CHI TIẾT VÀ THÀNH VIÊN THAM GIA ====================
   void _showTaskDetailsBottomSheet(BuildContext context, Map<String, dynamic> task) {
+    final members = task['members'] as List<dynamic>? ?? ['Admin', 'member@gmail.com'];
+    
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -268,31 +255,30 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(task['title'], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              Text(task['title'] ?? task['taskName'] ?? 'Chi tiết', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              Text('Mô tả chi tiết: ${task['desc']}', style: const TextStyle(fontSize: 15)),
+              Text('Mô tả chi tiết: ${task['desc'] ?? task['description'] ?? "Không có mô tả."}', style: const TextStyle(fontSize: 15)),
               const Divider(height: 30),
               Row(
                 children: const [
                   Icon(Icons.people, color: Colors.blueAccent),
                   SizedBox(width: 8),
-                  Text('Thành viên tham gia task:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text('Thành viên cùng tham gia:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ],
               ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
-                children: List.generate(task['members'].length, (mIndex) {
-                  final memberName = task['members'][mIndex];
+                children: members.map((member) {
+                  final name = member.toString();
                   return Chip(
                     avatar: CircleAvatar(
-                      backgroundColor: memberName == 'member@gmail.com' ? Colors.green : Colors.blueGrey,
-                      child: Text(memberName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      backgroundColor: name == 'member@gmail.com' ? Colors.green : Colors.blueGrey,
+                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: const TextStyle(color: Colors.white, fontSize: 12)),
                     ),
-                    label: Text(memberName),
-                    backgroundColor: Colors.grey[200],
+                    label: Text(name),
                   );
-                }),
+                }).toList(),
               ),
               const SizedBox(height: 20),
             ],

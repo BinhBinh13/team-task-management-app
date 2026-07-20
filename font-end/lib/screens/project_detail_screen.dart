@@ -254,7 +254,6 @@ class _MembersTab extends StatelessWidget {
 
                       setState(() => submitting = true);
                       final failed = <String>[];
-                      var addedCount = 0;
                       for (final email in emails) {
                         try {
                           final response = await ApiClient.instance.dio.get(
@@ -263,22 +262,17 @@ class _MembersTab extends StatelessWidget {
                           final userId = response.data['data']['userId'] as int;
                           final ok =
                               await controller.addMember(projectId, userId);
-                          if (ok) {
-                            addedCount++;
-                          } else {
-                            failed.add(email);
-                          }
+                          if (!ok) failed.add(email);
                         } catch (_) {
                           failed.add(email);
                         }
                       }
 
                       if (dialogContext.mounted) Navigator.pop(dialogContext);
-                      if (context.mounted) {
-                        final message = failed.isEmpty
-                            : 'Đã thêm $addedCount thành viên. Lỗi: ${failed.join(', ')}';
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(message)));
+                      if (failed.isNotEmpty && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Không thể thêm: ${failed.join(', ')}')),
+                        );
                       }
                     },
               child: submitting

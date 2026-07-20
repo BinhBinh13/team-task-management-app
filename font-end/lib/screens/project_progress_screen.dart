@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/project_progress_model.dart';
 import '../services/project_progress_service.dart';
-import 'activity_log_screen.dart';
 
 class ProjectProgressScreen extends StatelessWidget {
   const ProjectProgressScreen({super.key, required this.projectId});
@@ -50,7 +49,6 @@ class ProjectProgressScreen extends StatelessWidget {
                       title: Text(member.fullName),
                       subtitle: Text('Done ${member.doneTasks}/${member.assignedTasks} • Pending ${member.pendingTasks} • In Progress ${member.inProgressTasks} • Overdue ${member.overdueTasks}'),
                       trailing: Text('${member.completionPercentage.toStringAsFixed(0)}%'),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActivityLogScreen(projectId: projectId, userId: member.userId))),
                     ),
                   )),
             ],

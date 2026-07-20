@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../controllers/task_detail_controller.dart';
+import '../models/task_detail_model.dart';
 import '../models/user_model.dart';
 
 class TaskDetailScreen extends StatefulWidget {
@@ -68,20 +69,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 // FORM CẬP NHẬT TRẠNG THÁI & THÊM BÌNH LUẬN
                 Text('Cập nhật tiến độ & Bình luận', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: ['Pending', 'InProgress', 'Done'].contains(t.status) ? t.status : 'Pending',
-                  decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Cập nhật trạng thái mới'),
-                  items: const [
-                    DropdownMenuItem(value: 'Pending', child: Text('Pending (Chờ xử lý)')),
-                    DropdownMenuItem(value: 'InProgress', child: Text('InProgress (Đang làm)')),
-                    DropdownMenuItem(value: 'Done', child: Text('Done (Hoàn thành)')),
-                  ],
-                  onChanged: (newStatus) {
-                    if (newStatus != null) {
-                      controller.changeStatus(t.taskId, newStatus);
-                    }
-                  },
-                ),
+                _buildStatusAction(context, controller, t),
+                const SizedBox(height: 20),
+                Text('Bình luận (${t.comments.length})', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                if (t.comments.isEmpty)
+                  const Text('Chưa có bình luận nào.', style: TextStyle(color: Colors.black54))
+                else
+                  ...t.comments.map(_buildCommentTile),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _commentController,
@@ -96,18 +91,72 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 FilledButton.icon(
                   icon: const Icon(Icons.send),
                   label: const Text('Gửi cập nhật'),
-                  onPressed: () {
-                    if (_commentController.text.trim().isNotEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Đã cập nhật bình luận công việc thành công!'))
-                      );
-                      _commentController.clear();
-                    }
+                  onPressed: () async {
+                    final content = _commentController.text.trim();
+                    if (content.isEmpty) return;
+                    final ok = await controller.addComment(t.taskId, content);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(ok ? 'Đã cập nhật bình luận công việc thành công!' : 'Không thể gửi bình luận'))
+                    );
+                    if (ok) _commentController.clear();
                   },
                 )
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+
+  // Chỉ cho phép đi đúng 1 chiều: Pending -> InProgress -> Done.
+  // Ngày bắt đầu/kết thúc thực tế được tự động lấy theo ngày hiện tại khi chuyển trạng thái, không cần nhập tay.
+  Widget _buildStatusAction(BuildContext context, TaskDetailController controller, TaskDetailModel t) {
+    switch (t.status) {
+      case 'Pending':
+        return FilledButton.icon(
+          icon: const Icon(Icons.play_arrow),
+          label: const Text('Bắt đầu làm việc'),
+          onPressed: () => controller.changeStatus(t.taskId, 'InProgress'),
+        );
+      case 'InProgress':
+        return FilledButton.icon(
+          icon: const Icon(Icons.check_circle_outline),
+          label: const Text('Hoàn thành công việc'),
+          onPressed: () => controller.changeStatus(t.taskId, 'Done'),
+        );
+      case 'Done':
+        return const Chip(
+          avatar: Icon(Icons.check_circle, color: Colors.white, size: 18),
+          label: Text('Đã hoàn thành'),
+          backgroundColor: Colors.teal,
+          labelStyle: TextStyle(color: Colors.white),
+        );
+      default:
+        return Text('Trạng thái hiện tại: ${t.status}', style: const TextStyle(color: Colors.black54));
+    }
+  }
+
+  Widget _buildCommentTile(TaskCommentModel comment) {
+    return Card(
+      elevation: 0,
+      color: Colors.grey.shade100,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        dense: true,
+        leading: CircleAvatar(
+          backgroundImage: comment.userAvatarUrl != null ? NetworkImage(comment.userAvatarUrl!) : null,
+          child: comment.userAvatarUrl == null ? Text(comment.userFullName.isNotEmpty ? comment.userFullName[0].toUpperCase() : '?') : null,
+        ),
+        title: Text(
+          comment.userEmail != null ? '${comment.userFullName} (${comment.userEmail})' : comment.userFullName,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(comment.content),
+        trailing: Text(
+          DateFormat('dd/MM HH:mm').format(comment.createdAt),
+          style: const TextStyle(fontSize: 11, color: Colors.black45),
         ),
       ),
     );

@@ -2,12 +2,12 @@ package com.teamtaskmanagement.controller;
 
 import com.teamtaskmanagement.dto.request.AddProjectMemberRequest;
 import com.teamtaskmanagement.dto.response.ApiResponse;
-import com.teamtaskmanagement.dto.response.PagedResponse;
 import com.teamtaskmanagement.dto.response.ProjectMemberResponse;
 import com.teamtaskmanagement.service.ProjectMemberService;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/projects/{projectId}/members")
@@ -19,9 +19,8 @@ public class ProjectMemberController {
     }
 
     @GetMapping
-    public ApiResponse<PagedResponse<ProjectMemberResponse>> list(@PathVariable Integer projectId,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok("Success", projectMemberService.listMembers(projectId, PageRequest.of(page, size)));
+    public ApiResponse<List<ProjectMemberResponse>> list(@PathVariable Integer projectId) {
+        return ApiResponse.ok("Success", projectMemberService.listMembers(projectId));
     }
 
     @PostMapping

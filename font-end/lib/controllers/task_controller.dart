@@ -86,47 +86,18 @@ class TaskController extends ChangeNotifier {
     }
   }
 
-  // 4. CẬP NHẬT THỜI GIAN THỰC HIỆN TASK (START / END)
-  Future<bool> updateTaskTime(dynamic taskId, {String? startTime, String? endTime}) async {
-    try {
-      final options = await _getAuthOptions();
-      final response = await _dio.put(
-        '/api/tasks/$taskId/time',
-        data: {
-          if (startTime != null) 'startTime': startTime,
-          if (endTime != null) 'endTime': endTime,
-        },
-        options: options,
-      );
-      
-      if (response.statusCode == 200) {
-        // Cập nhật trực tiếp vào State local để tối ưu giao diện không cần reload toàn trang
-        final index = activeTasks.indexWhere((t) => t['id'] == taskId);
-        if (index != -1) {
-          if (startTime != null) activeTasks[index]['startTime'] = startTime;
-          if (endTime != null) activeTasks[index]['endTime'] = endTime;
-          notifyListeners();
-        }
-        return true;
-      }
-      return false;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // 5. VIẾT BÌNH LUẬN (COMMENT) LÊN TASK
+  // 4. VIẾT BÌNH LUẬN (COMMENT) LÊN TASK
   Future<bool> addComment(dynamic taskId, String content) async {
     try {
       final options = await _getAuthOptions();
       final response = await _dio.post(
-        '/api/tasks/$taskId/comments',
+        '/tasks/$taskId/comments',
         data: {'content': content},
         options: options,
       );
-      
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final index = activeTasks.indexWhere((t) => t['id'] == taskId);
+        final index = activeTasks.indexWhere((t) => t['taskId'] == taskId);
         if (index != -1) {
           // Thêm comment mới vào danh sách hiển thị
           if (activeTasks[index]['comments'] == null) {

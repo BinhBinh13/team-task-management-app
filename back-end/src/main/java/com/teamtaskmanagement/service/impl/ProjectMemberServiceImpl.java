@@ -1,6 +1,5 @@
 package com.teamtaskmanagement.service.impl;
 
-import com.teamtaskmanagement.dto.response.PagedResponse;
 import com.teamtaskmanagement.dto.response.ProjectMemberResponse;
 import com.teamtaskmanagement.entity.Project;
 import com.teamtaskmanagement.entity.ProjectMember;
@@ -15,9 +14,11 @@ import com.teamtaskmanagement.repository.UserRepository;
 import com.teamtaskmanagement.service.CurrentUserService;
 import com.teamtaskmanagement.service.ProjectAuthorizationService;
 import com.teamtaskmanagement.service.ProjectMemberService;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ProjectMemberServiceImpl implements ProjectMemberService {
@@ -39,9 +40,10 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
         this.authorizationService = authorizationService;
     }
 
-    public PagedResponse<ProjectMemberResponse> listMembers(Integer projectId, Pageable pageable) {
+    public List<ProjectMemberResponse> listMembers(Integer projectId) {
         authorizationService.checkCanViewProject(projectId, currentUserService.getCurrentUserId());
-        return new PagedResponse<>(projectMemberRepository.findByProjectProjectId(projectId, pageable).map(this::toResponse));
+        return projectMemberRepository.findByProjectProjectId(projectId).stream()
+                .map(this::toResponse).collect(Collectors.toList());
     }
 
     @Transactional

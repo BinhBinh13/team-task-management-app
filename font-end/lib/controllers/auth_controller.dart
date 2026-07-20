@@ -35,6 +35,48 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<bool> register(String email, String password, String fullName, String role, {String? phone}) async {
+    loading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final result = await _authService.register(email.trim(), password, fullName.trim(), role, phone: phone);
+      await _tokenStorage.saveTokens(result.accessToken, result.refreshToken);
+      currentUser = result.user;
+      return true;
+    } on DioException catch (e) {
+      final message = e.response?.data is Map ? e.response?.data['message'] : null;
+      errorMessage = message?.toString() ?? 'Cannot connect to server';
+      return false;
+    } catch (e) {
+      errorMessage = 'Cannot register account';
+      return false;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> forgotPassword(String email, String newPassword) async {
+    loading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      await _authService.forgotPassword(email.trim(), newPassword);
+      return true;
+    } on DioException catch (e) {
+      final message = e.response?.data is Map ? e.response?.data['message'] : null;
+      errorMessage = message?.toString() ?? 'Cannot connect to server';
+      return false;
+    } catch (e) {
+      errorMessage = 'Cannot reset password';
+      return false;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> logout() async {
     final refreshToken = await _tokenStorage.getRefreshToken();
     try {

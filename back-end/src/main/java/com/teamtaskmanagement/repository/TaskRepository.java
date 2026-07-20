@@ -12,12 +12,13 @@ import java.util.Optional;
 public interface TaskRepository extends JpaRepository<Task, Integer> { // ID là Integer
     
     // 🚀 THÊM DÒNG NÀY: Tìm danh sách Task theo Email của người được giao (assignee) và Trạng thái
+    @EntityGraph(attributePaths = {"assignee", "supervisor", "project", "project.owner"})
     List<Task> findByAssigneeEmailAndStatus(String email, String status);
 
     @EntityGraph(attributePaths = {"project", "project.owner", "assignee", "supervisor"})
     Optional<Task> findWithProjectByTaskId(Integer taskId);
 
-    @EntityGraph(attributePaths = {"assignee"})
+    @EntityGraph(attributePaths = {"assignee", "project", "project.owner"})
     List<Task> findByProjectProjectId(Integer projectId);
 
     boolean existsByTaskIdAndAssigneeUserId(Integer taskId, Integer userId);

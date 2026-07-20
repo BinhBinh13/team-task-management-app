@@ -34,4 +34,16 @@ class TaskDetailController extends ChangeNotifier {
       return false;
     }
   }
+
+  Future<bool> addComment(int taskId, String content) async {
+    try {
+      await _service.addTaskComment(taskId, content);
+      await loadTaskDetail(taskId); // Tải lại để bình luận mới hiện ngay trong danh sách
+      return true;
+    } catch (e) {
+      errorMessage = 'Lỗi khi gửi bình luận';
+      notifyListeners();
+      return false;
+    }
+  }
 }

@@ -1,11 +1,10 @@
 package com.teamtaskmanagement.service;
 
-import com.teamtaskmanagement.dto.response.PagedResponse;
 import com.teamtaskmanagement.dto.response.ProjectMemberResponse;
-import org.springframework.data.domain.Pageable;
+import java.util.List;
 
 public interface ProjectMemberService {
-    PagedResponse<ProjectMemberResponse> listMembers(Integer projectId, Pageable pageable);
+    List<ProjectMemberResponse> listMembers(Integer projectId);
     ProjectMemberResponse addMember(Integer projectId, Integer userId);
     void removeMember(Integer projectId, Integer userId);
 }

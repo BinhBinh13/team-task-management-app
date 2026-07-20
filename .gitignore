@@ -14,3 +14,5 @@ font-end/.flutter-plugins-dependencies
 *.iml
 .DS_Store
 Thumbs.db
+
+.claude/

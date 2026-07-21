@@ -24,57 +24,71 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         create: (_) => TaskDetailController()..loadTaskDetail(widget.taskId),
         child: Consumer<TaskDetailController>(
           builder: (context, controller, _) {
-            if (controller.loading) return const Center(child: CircularProgressIndicator());
-            if (controller.errorMessage != null) return Center(child: Text(controller.errorMessage!, style: const TextStyle(color: Colors.red)));
-            
+            if (controller.loading)
+              return const Center(child: CircularProgressIndicator());
+            if (controller.errorMessage != null)
+              return Center(
+                  child: Text(controller.errorMessage!,
+                      style: const TextStyle(color: Colors.red)));
+
             final t = controller.task;
-            if (t == null) return const Center(child: Text('Không tìm thấy dữ liệu công việc này'));
+            if (t == null)
+              return const Center(
+                  child: Text('Không tìm thấy dữ liệu công việc này'));
 
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(t.taskName, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(t.taskName,
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Chip(
-                    label: Text('Trạng thái: ${t.status}', style: const TextStyle(color: Colors.teal)),
+                    label: Text('Trạng thái: ${t.status}',
+                        style: const TextStyle(color: Colors.teal)),
                     backgroundColor: Colors.teal.shade50,
                   ),
                 ),
                 const SizedBox(height: 16),
-                
-                Text('Mô tả công việc', style: Theme.of(context).textTheme.titleMedium),
+                Text('Mô tả công việc',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 4),
-                Text(t.description ?? 'Không có mô tả chi tiết.', style: const TextStyle(color: Colors.black54)),
+                Text(t.description ?? 'Không có mô tả chi tiết.',
+                    style: const TextStyle(color: Colors.black54)),
                 const Divider(height: 32),
-
-                // TIẾN ĐỘ THỜI GIAN (Hiển thị Start/End thực tế và kế hoạch)
-                Text('Thời gian thực hiện', style: Theme.of(context).textTheme.titleMedium),
+                Text('Thời gian thực hiện',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 _buildDateRow('Ngày bắt đầu (Kế hoạch):', t.plannedStartDate),
                 _buildDateRow('Ngày kết thúc (Kế hoạch):', t.plannedEndDate),
-                _buildDateRow('Ngày bắt đầu (Thực tế):', t.actualStartDate, isAuto: true),
-                _buildDateRow('Ngày hoàn thành (Thực tế):', t.actualEndDate, isAuto: true),
+                _buildDateRow('Ngày bắt đầu (Thực tế):', t.actualStartDate,
+                    isAuto: true),
+                _buildDateRow('Ngày hoàn thành (Thực tế):', t.actualEndDate,
+                    isAuto: true),
                 const Divider(height: 32),
-
-                // DANH SÁCH NHỮNG NGƯỜI THAM GIA TASK (Assignee, Supervisor, Reporter)
-                Text('Thành viên tham gia', style: Theme.of(context).textTheme.titleMedium),
+                Text('Thành viên tham gia',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                if (t.assignee != null) _buildParticipantTile('Người thực hiện', t.assignee!),
-                if (t.supervisor != null) _buildParticipantTile('Người giám sát', t.supervisor!),
-                if (t.reporter != null) _buildParticipantTile('Người tạo/báo cáo', t.reporter!),
+                if (t.assignee != null)
+                  _buildParticipantTile('Người thực hiện', t.assignee!),
+                if (t.supervisor != null)
+                  _buildParticipantTile('Người giám sát', t.supervisor!),
                 const Divider(height: 32),
-
-                // FORM CẬP NHẬT TRẠNG THÁI & THÊM BÌNH LUẬN
-                Text('Cập nhật tiến độ & Bình luận', style: Theme.of(context).textTheme.titleMedium),
+                Text('Cập nhật tiến độ & Bình luận',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 12),
                 _buildStatusAction(context, controller, t),
                 const SizedBox(height: 20),
-                Text('Bình luận (${t.comments.length})', style: Theme.of(context).textTheme.titleSmall),
+                Text('Bình luận (${t.comments.length})',
+                    style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 if (t.comments.isEmpty)
-                  const Text('Chưa có bình luận nào.', style: TextStyle(color: Colors.black54))
+                  const Text('Chưa có bình luận nào.',
+                      style: TextStyle(color: Colors.black54))
                 else
                   ...t.comments.map(_buildCommentTile),
                 const SizedBox(height: 16),
@@ -96,9 +110,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     if (content.isEmpty) return;
                     final ok = await controller.addComment(t.taskId, content);
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(ok ? 'Đã cập nhật bình luận công việc thành công!' : 'Không thể gửi bình luận'))
-                    );
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(ok
+                            ? 'Đã cập nhật bình luận công việc thành công!'
+                            : 'Không thể gửi bình luận')));
                     if (ok) _commentController.clear();
                   },
                 )
@@ -110,9 +125,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     );
   }
 
-  // Chỉ cho phép đi đúng 1 chiều: Pending -> InProgress -> Done.
-  // Ngày bắt đầu/kết thúc thực tế được tự động lấy theo ngày hiện tại khi chuyển trạng thái, không cần nhập tay.
-  Widget _buildStatusAction(BuildContext context, TaskDetailController controller, TaskDetailModel t) {
+  Widget _buildStatusAction(BuildContext context,
+      TaskDetailController controller, TaskDetailModel t) {
     switch (t.status) {
       case 'Pending':
         return FilledButton.icon(
@@ -134,7 +148,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           labelStyle: TextStyle(color: Colors.white),
         );
       default:
-        return Text('Trạng thái hiện tại: ${t.status}', style: const TextStyle(color: Colors.black54));
+        return Text('Trạng thái hiện tại: ${t.status}',
+            style: const TextStyle(color: Colors.black54));
     }
   }
 
@@ -146,11 +161,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       child: ListTile(
         dense: true,
         leading: CircleAvatar(
-          backgroundImage: comment.userAvatarUrl != null ? NetworkImage(comment.userAvatarUrl!) : null,
-          child: comment.userAvatarUrl == null ? Text(comment.userFullName.isNotEmpty ? comment.userFullName[0].toUpperCase() : '?') : null,
-        ),
+            child: Text(comment.userFullName.isNotEmpty
+                ? comment.userFullName.substring(0, 1).toUpperCase()
+                : '?')),
         title: Text(
-          comment.userEmail != null ? '${comment.userFullName} (${comment.userEmail})' : comment.userFullName,
+          comment.userEmail != null
+              ? '${comment.userFullName} (${comment.userEmail})'
+              : comment.userFullName,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(comment.content),
@@ -163,14 +180,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Widget _buildDateRow(String label, DateTime? date, {bool isAuto = false}) {
-    final dateStr = date != null ? DateFormat('dd/MM/yyyy').format(date) : (isAuto ? 'Tự động kích hoạt theo trạng thái' : 'Chưa thiết lập');
+    final dateStr = date != null
+        ? DateFormat('dd/MM/yyyy').format(date)
+        : (isAuto ? 'Tự động kích hoạt theo trạng thái' : 'Chưa thiết lập');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-          Text(dateStr, style: TextStyle(color: date != null ? Colors.black : Colors.blueGrey, fontStyle: date != null ? FontStyle.normal : FontStyle.italic)),
+          Text(dateStr,
+              style: TextStyle(
+                  color: date != null ? Colors.black : Colors.blueGrey,
+                  fontStyle:
+                      date != null ? FontStyle.normal : FontStyle.italic)),
         ],
       ),
     );
@@ -183,14 +206,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
-          child: user.avatarUrl == null ? Text(user.fullName.substring(0, 1).toUpperCase()) : null,
-        ),
+            child: Text(user.fullName.substring(0, 1).toUpperCase())),
         title: Text(user.fullName),
         subtitle: Text(user.email),
         trailing: Chip(
           label: Text(roleLabel, style: const TextStyle(fontSize: 11)),
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
       ),
     );

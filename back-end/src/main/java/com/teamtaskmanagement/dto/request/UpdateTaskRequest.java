@@ -12,6 +12,8 @@ public class UpdateTaskRequest {
     private LocalDate plannedEndDate;
     private Integer assigneeUserId;
     private Integer supervisorUserId;
+    private Boolean clearAssignee;
+    private Boolean clearSupervisor;
 
     public String getTaskName() { return taskName; }
     public void setTaskName(String taskName) { this.taskName = taskName; }
@@ -31,4 +33,8 @@ public class UpdateTaskRequest {
     public void setAssigneeUserId(Integer assigneeUserId) { this.assigneeUserId = assigneeUserId; }
     public Integer getSupervisorUserId() { return supervisorUserId; }
     public void setSupervisorUserId(Integer supervisorUserId) { this.supervisorUserId = supervisorUserId; }
+    public Boolean getClearAssignee() { return clearAssignee; }
+    public void setClearAssignee(Boolean clearAssignee) { this.clearAssignee = clearAssignee; }
+    public Boolean getClearSupervisor() { return clearSupervisor; }
+    public void setClearSupervisor(Boolean clearSupervisor) { this.clearSupervisor = clearSupervisor; }
 }

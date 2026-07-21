@@ -45,6 +45,8 @@ class ProjectTaskService {
     DateTime? plannedEndDate,
     int? assigneeUserId,
     int? supervisorUserId,
+    bool clearAssignee = false,
+    bool clearSupervisor = false,
   }) async {
     await _dio.put('/tasks/$taskId', data: {
       if (taskName != null) 'taskName': taskName,
@@ -54,8 +56,10 @@ class ProjectTaskService {
       if (status != null) 'status': status,
       if (plannedStartDate != null) 'plannedStartDate': _formatDate(plannedStartDate),
       if (plannedEndDate != null) 'plannedEndDate': _formatDate(plannedEndDate),
-      if (assigneeUserId != null) 'assigneeUserId': assigneeUserId,
-      if (supervisorUserId != null) 'supervisorUserId': supervisorUserId,
+      if (clearAssignee) 'clearAssignee': true
+      else if (assigneeUserId != null) 'assigneeUserId': assigneeUserId,
+      if (clearSupervisor) 'clearSupervisor': true
+      else if (supervisorUserId != null) 'supervisorUserId': supervisorUserId,
     });
   }
 

@@ -11,6 +11,7 @@ class TaskModel {
   final DateTime? actualEndDate;
   final List<String> comments;
   final List<String> members;
+  final int? assigneeUserId;
 
   TaskModel({
     required this.taskId,
@@ -25,6 +26,7 @@ class TaskModel {
     this.actualEndDate,
     this.comments = const [],
     this.members = const [],
+    this.assigneeUserId,
   });
 
   factory TaskModel.fromJson(Map<String, dynamic> json) => TaskModel(
@@ -40,5 +42,6 @@ class TaskModel {
         actualEndDate: json['actualEndDate'] != null ? DateTime.tryParse(json['actualEndDate']) : null,
         comments: (json['comments'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
         members: (json['members'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+        assigneeUserId: json['assigneeUserId'],
       );
 }

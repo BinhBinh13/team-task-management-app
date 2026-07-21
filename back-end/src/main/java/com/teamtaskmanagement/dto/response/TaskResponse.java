@@ -16,6 +16,7 @@ public class TaskResponse {
     public LocalDate actualEndDate;
     public List<String> comments;
     public List<String> members;
+    public Integer assigneeUserId;
     public String assignedByName;
     public String assignedByEmail;
 }

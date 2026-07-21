@@ -129,6 +129,13 @@ public class TaskServiceImpl implements TaskService {
         Project project = projectRepository.findById(request.getProjectId())
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
 
+        if (request.getPlannedStartDate().isBefore(LocalDate.now())) {
+            throw new BusinessException("plannedStartDate must not be earlier than today");
+        }
+        if (request.getPlannedEndDate().isBefore(request.getPlannedStartDate())) {
+            throw new BusinessException("plannedEndDate must be on or after plannedStartDate");
+        }
+
         Task task = new Task();
         task.setProject(project);
         task.setTaskName(request.getTaskName());
@@ -158,6 +165,15 @@ public class TaskServiceImpl implements TaskService {
         Integer projectId = task.getProject() == null ? null : task.getProject().getProjectId();
         authorizationService.checkCanManageProject(projectId, currentUserService.getCurrentUserId());
 
+        if (request.getPlannedStartDate() != null && request.getPlannedStartDate().isBefore(LocalDate.now())) {
+            throw new BusinessException("plannedStartDate must not be earlier than today");
+        }
+
+        boolean alreadyAssigned = task.getAssignee() != null;
+        if (alreadyAssigned && (request.getPlannedStartDate() != null || request.getPlannedEndDate() != null)) {
+            throw new BusinessException("plannedStartDate/plannedEndDate can only be updated before the task is assigned");
+        }
+
         if (request.getTaskName() != null) task.setTaskName(request.getTaskName());
         if (request.getDescription() != null) task.setDescription(request.getDescription());
         if (request.getPriority() != null) task.setPriority(request.getPriority());
@@ -165,14 +181,29 @@ public class TaskServiceImpl implements TaskService {
         if (request.getStatus() != null) task.setStatus(request.getStatus());
         if (request.getPlannedStartDate() != null) task.setPlannedStartDate(request.getPlannedStartDate());
         if (request.getPlannedEndDate() != null) task.setPlannedEndDate(request.getPlannedEndDate());
-        if (request.getAssigneeUserId() != null) {
+        Integer oldAssigneeId = task.getAssignee() == null ? null : task.getAssignee().getUserId();
+        if (Boolean.TRUE.equals(request.getClearAssignee())) {
+            task.setAssignee(null);
+        } else if (request.getAssigneeUserId() != null) {
             task.setAssignee(userRepository.findById(request.getAssigneeUserId())
                     .orElseThrow(() -> new ResourceNotFoundException("Assignee user not found")));
         }
-        if (request.getSupervisorUserId() != null) {
+        if (request.getAssigneeUserId() != null && !request.getAssigneeUserId().equals(oldAssigneeId)) {
+            // Reassigning to a new person restarts the workflow.
+            task.setStatus("Pending");
+        }
+        if (Boolean.TRUE.equals(request.getClearSupervisor())) {
+            task.setSupervisor(null);
+        } else if (request.getSupervisorUserId() != null) {
             task.setSupervisor(userRepository.findById(request.getSupervisorUserId())
                     .orElseThrow(() -> new ResourceNotFoundException("Supervisor user not found")));
         }
+
+        if (task.getPlannedStartDate() != null && task.getPlannedEndDate() != null
+                && task.getPlannedEndDate().isBefore(task.getPlannedStartDate())) {
+            throw new BusinessException("plannedEndDate must be on or after plannedStartDate");
+        }
+
         taskRepository.save(task);
         return toDetailResponse(task);
     }
@@ -239,6 +270,7 @@ public class TaskServiceImpl implements TaskService {
             members.add(supervisor.getFullName() + " (" + supervisor.getEmail() + ")");
         }
         r.members = members;
+        r.assigneeUserId = assignee == null ? null : assignee.getUserId();
 
         r.comments = taskCommentRepository.findByTaskTaskIdOrderByCreatedAtAsc(task.getTaskId())
                 .stream().map(TaskComment::getContent).collect(Collectors.toList());

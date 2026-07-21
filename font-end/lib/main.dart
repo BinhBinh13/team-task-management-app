@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/task_controller.dart'; // 1. Đã import thêm TaskController mới tạo
 import 'core/routes/app_routes.dart';
+import 'screens/project_list_screen.dart';
 import 'screens/splash_screen.dart';
 
 void main() {
@@ -15,14 +16,14 @@ class TeamTaskApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 2. Chuyển đổi thành MultiProvider để quản lý đa trạng thái
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => AuthController(), // SplashScreen sẽ tự gọi checkAuthentication() khi app khởi động
+          create: (_) =>
+              AuthController(), // SplashScreen sẽ tự gọi checkAuthentication() khi app khởi động
         ),
         ChangeNotifierProvider(
-          create: (_) => TaskController(), // 3. Đăng ký TaskController vào hệ thống của dự án
+          create: (_) => TaskController(),
         ),
       ],
       child: MaterialApp(
@@ -30,7 +31,6 @@ class TeamTaskApp extends StatelessWidget {
         title: 'Team Task Management',
         theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
         home: const SplashScreen(),
-        // Tích hợp hệ thống định tuyến URL cho môi trường Web
         onGenerateRoute: AppRoutes.generateRoute,
       ),
     );

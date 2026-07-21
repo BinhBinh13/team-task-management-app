@@ -11,7 +11,6 @@ import java.util.Optional;
 
 public interface TaskRepository extends JpaRepository<Task, Integer> { // ID là Integer
     
-    // 🚀 THÊM DÒNG NÀY: Tìm danh sách Task theo Email của người được giao (assignee) và Trạng thái
     @EntityGraph(attributePaths = {"assignee", "supervisor", "project", "project.owner"})
     List<Task> findByAssigneeEmailAndStatus(String email, String status);
 

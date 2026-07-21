@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/auth_controller.dart';
-import 'activity_log_screen.dart';
+import 'forgot_password_screen.dart';
 import 'member_home_screen.dart'; // Đã thêm import màn hình Member mới
-import 'project_progress_screen.dart';
+import 'project_list_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -59,7 +60,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton(onPressed: () {}, child: const Text('Forgot password')),
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                      ),
+                      child: const Text('Forgot password'),
+                    ),
                   ),
                   if (auth.errorMessage != null) Text(auth.errorMessage!, style: const TextStyle(color: Colors.red)),
                   const SizedBox(height: 12),
@@ -80,19 +86,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         Navigator.of(context).pushReplacement(MaterialPageRoute(
                           builder: (_) {
                             if (role == 'Manager') {
-                              return const ProjectProgressScreen(projectId: 1);
-                            } else if (role == 'Member' || email == 'member@gmail.com') {
+                              return const ProjectListScreen();
+                            } else if (role == 'TeamMember' || role == 'Member' || email == 'member@gmail.com') {
                               return const MemberHomeScreen(); // Điều hướng đến trang Member của bạn
                             } else {
-                              return const ActivityLogScreen(projectId: 1);
+                              return const ProjectListScreen();
                             }
                           },
                         ));
                       }
                     },
-                    child: auth.loading 
-                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) 
+                    child: auth.loading
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Text('Login'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                    ),
+                    child: const Text("Don't have an account? Register"),
                   ),
                 ],
               ),

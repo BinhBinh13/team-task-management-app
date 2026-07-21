@@ -3,7 +3,6 @@ package com.teamtaskmanagement.controller;
 import com.teamtaskmanagement.dto.response.ApiResponse;
 import com.teamtaskmanagement.dto.response.ProjectProgressResponse;
 import com.teamtaskmanagement.service.ProjectProgressService;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,7 +15,6 @@ public class ProjectProgressController {
     }
 
     @GetMapping("/{projectId}/progress-summary")
-    @PreAuthorize("hasRole('Manager')")
     public ApiResponse<ProjectProgressResponse> progress(@PathVariable Integer projectId) {
         return ApiResponse.ok("Success", projectProgressService.getProgressSummary(projectId));
     }

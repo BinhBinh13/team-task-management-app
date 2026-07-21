@@ -4,9 +4,9 @@ import '../models/project_member_model.dart';
 class ProjectMemberService {
   final _dio = ApiClient.instance.dio;
 
-  Future<List<ProjectMemberModel>> getMembers(int projectId, {int page = 0, int size = 50}) async {
-    final response = await _dio.get('/projects/$projectId/members', queryParameters: {'page': page, 'size': size});
-    final content = response.data['data']['content'] as List<dynamic>;
+  Future<List<ProjectMemberModel>> getMembers(int projectId) async {
+    final response = await _dio.get('/projects/$projectId/members');
+    final content = response.data['data'] as List<dynamic>;
     return content.map((e) => ProjectMemberModel.fromJson(e)).toList();
   }
 
